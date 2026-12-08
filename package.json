@@ -1,0 +1,14 @@
+{
+  "name": "harvest-buying-desk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node":"22.23.4"},
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node entry.js build",
+    "start": "node entry.js serve",
+    "acceptance": "node entry.js measure"
+  },
+  "dependencies": {"playwright-core":"1.56.0","rollup":"3.29.5"}
+}
