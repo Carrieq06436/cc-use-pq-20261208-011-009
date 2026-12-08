@@ -1,0 +1,697 @@
+[
+  {
+    "mode": "split",
+    "scenario": "same-batch",
+    "expect": "same",
+    "manifest": "2380ed5ea7f776683cf74c4c6dafdab3f32e585f23a3820b5cb68aefabd7a741",
+    "browseOnly": {
+      "calls": 5,
+      "rearrangeChunk": false,
+      "orderData": false
+    },
+    "openedAtMs": 125.2,
+    "learnedMs": 63.2,
+    "previewWaitedMs": 55.2,
+    "confirmWaitedMs": 48.2,
+    "previewMarkMs": 19.2,
+    "rearrangeChunk": [
+      {
+        "path": "/assets/rearrange-835bc5c4.js",
+        "status": 200,
+        "bytes": 5610
+      },
+      {
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 761
+      },
+      {
+        "path": "/api/rearrange",
+        "status": 201,
+        "bytes": 1402
+      }
+    ],
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/catalog",
+        "status": 200,
+        "bytes": 669,
+        "waitedMs": 28
+      },
+      {
+        "method": "GET",
+        "path": "/api/product/corn",
+        "status": 200,
+        "bytes": 324,
+        "waitedMs": 5.1
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 5.1
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-same",
+        "status": 200,
+        "bytes": 938,
+        "waitedMs": 12.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 12.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-same",
+        "status": 200,
+        "bytes": 938,
+        "waitedMs": 12.3
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 388,
+        "waitedMs": 12.3
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 761,
+        "waitedMs": 17.5
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange",
+        "status": 201,
+        "bytes": 1402,
+        "waitedMs": 13
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-same",
+        "status": 200,
+        "bytes": 1328,
+        "waitedMs": 14.1
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 388,
+        "waitedMs": 14.1
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-same",
+        "status": 200,
+        "bytes": 1328,
+        "waitedMs": 9.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 9.3
+      }
+    ],
+    "observed": "原批次沿用，补办生效且可追溯"
+  },
+  {
+    "mode": "split",
+    "scenario": "must-swap",
+    "expect": "swap",
+    "manifest": "2380ed5ea7f776683cf74c4c6dafdab3f32e585f23a3820b5cb68aefabd7a741",
+    "browseOnly": {
+      "calls": 5,
+      "rearrangeChunk": false,
+      "orderData": false
+    },
+    "openedAtMs": 108.4,
+    "learnedMs": 48.5,
+    "previewWaitedMs": 62.9,
+    "confirmWaitedMs": 66.4,
+    "previewMarkMs": 20.2,
+    "rearrangeChunk": [
+      {
+        "path": "/assets/rearrange-835bc5c4.js",
+        "status": 200,
+        "bytes": 5610
+      },
+      {
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 850
+      },
+      {
+        "path": "/api/rearrange",
+        "status": 201,
+        "bytes": 1151
+      }
+    ],
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/catalog",
+        "status": 200,
+        "bytes": 669,
+        "waitedMs": 17.9
+      },
+      {
+        "method": "GET",
+        "path": "/api/product/corn",
+        "status": 200,
+        "bytes": 324,
+        "waitedMs": 5.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 5.2
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-swap",
+        "status": 200,
+        "bytes": 592,
+        "waitedMs": 16
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 16
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-swap",
+        "status": 200,
+        "bytes": 592,
+        "waitedMs": 14.7
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 382,
+        "waitedMs": 14.7
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 850,
+        "waitedMs": 18.7
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange",
+        "status": 201,
+        "bytes": 1151,
+        "waitedMs": 15
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-swap",
+        "status": 200,
+        "bytes": 1077,
+        "waitedMs": 14.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 382,
+        "waitedMs": 14.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-swap",
+        "status": 200,
+        "bytes": 1077,
+        "waitedMs": 13.7
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 13.7
+      }
+    ],
+    "observed": "换批差异明确展示，补办生效且可追溯"
+  },
+  {
+    "mode": "split",
+    "scenario": "cannot-arrange",
+    "expect": "blocked",
+    "manifest": "2380ed5ea7f776683cf74c4c6dafdab3f32e585f23a3820b5cb68aefabd7a741",
+    "browseOnly": {
+      "calls": 5,
+      "rearrangeChunk": false,
+      "orderData": false
+    },
+    "openedAtMs": 125.6,
+    "learnedMs": 49.1,
+    "previewWaitedMs": 65,
+    "confirmWaitedMs": null,
+    "previewMarkMs": 18,
+    "rearrangeChunk": [
+      {
+        "path": "/assets/rearrange-835bc5c4.js",
+        "status": 200,
+        "bytes": 5610
+      },
+      {
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 354
+      }
+    ],
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/catalog",
+        "status": 200,
+        "bytes": 669,
+        "waitedMs": 12.5
+      },
+      {
+        "method": "GET",
+        "path": "/api/product/corn",
+        "status": 200,
+        "bytes": 324,
+        "waitedMs": 5.5
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 4.9
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-blocked",
+        "status": 200,
+        "bytes": 602,
+        "waitedMs": 15.1
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 15.1
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-blocked",
+        "status": 200,
+        "bytes": 602,
+        "waitedMs": 14.8
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 388,
+        "waitedMs": 14.8
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 354,
+        "waitedMs": 16.7
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-blocked",
+        "status": 200,
+        "bytes": 602,
+        "waitedMs": 13.9
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 13.8
+      }
+    ],
+    "observed": "候选暂不能补办，页面阻止确认，旧占用保持有效"
+  },
+  {
+    "mode": "full",
+    "scenario": "same-batch",
+    "expect": "same",
+    "manifest": "6f1280a97e2701e1d1b0129df3371572145a70aaf87b4cdb8c5fe3dd23cbf002",
+    "browseOnly": {
+      "calls": 4,
+      "rearrangeChunk": false,
+      "orderData": false
+    },
+    "openedAtMs": 108.7,
+    "learnedMs": 49.3,
+    "previewWaitedMs": 62.1,
+    "confirmWaitedMs": 64.4,
+    "previewMarkMs": 13.4,
+    "rearrangeChunk": [
+      {
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 761
+      },
+      {
+        "path": "/api/rearrange",
+        "status": 201,
+        "bytes": 1402
+      }
+    ],
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/catalog",
+        "status": 200,
+        "bytes": 669,
+        "waitedMs": 18
+      },
+      {
+        "method": "GET",
+        "path": "/api/product/corn",
+        "status": 200,
+        "bytes": 324,
+        "waitedMs": 12.6
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 8.8
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-same",
+        "status": 200,
+        "bytes": 938,
+        "waitedMs": 18.3
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 18.3
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-same",
+        "status": 200,
+        "bytes": 938,
+        "waitedMs": 13.8
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 388,
+        "waitedMs": 13.8
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 761,
+        "waitedMs": 12.1
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange",
+        "status": 201,
+        "bytes": 1402,
+        "waitedMs": 17.3
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-same",
+        "status": 200,
+        "bytes": 1328,
+        "waitedMs": 8.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 388,
+        "waitedMs": 8.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-same",
+        "status": 200,
+        "bytes": 1328,
+        "waitedMs": 6.7
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 6.7
+      }
+    ],
+    "observed": "原批次沿用，补办生效且可追溯"
+  },
+  {
+    "mode": "full",
+    "scenario": "must-swap",
+    "expect": "swap",
+    "manifest": "6f1280a97e2701e1d1b0129df3371572145a70aaf87b4cdb8c5fe3dd23cbf002",
+    "browseOnly": {
+      "calls": 4,
+      "rearrangeChunk": false,
+      "orderData": false
+    },
+    "openedAtMs": 87.9,
+    "learnedMs": 48,
+    "previewWaitedMs": 71.9,
+    "confirmWaitedMs": 56.1,
+    "previewMarkMs": 10.5,
+    "rearrangeChunk": [
+      {
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 850
+      },
+      {
+        "path": "/api/rearrange",
+        "status": 201,
+        "bytes": 1151
+      }
+    ],
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/catalog",
+        "status": 200,
+        "bytes": 669,
+        "waitedMs": 17.8
+      },
+      {
+        "method": "GET",
+        "path": "/api/product/corn",
+        "status": 200,
+        "bytes": 324,
+        "waitedMs": 14.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 13.2
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-swap",
+        "status": 200,
+        "bytes": 592,
+        "waitedMs": 16
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 16
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-swap",
+        "status": 200,
+        "bytes": 592,
+        "waitedMs": 14.6
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 382,
+        "waitedMs": 14.6
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 850,
+        "waitedMs": 9.1
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange",
+        "status": 201,
+        "bytes": 1151,
+        "waitedMs": 15.1
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-swap",
+        "status": 200,
+        "bytes": 1077,
+        "waitedMs": 18.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 382,
+        "waitedMs": 18.4
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-swap",
+        "status": 200,
+        "bytes": 1077,
+        "waitedMs": 7.6
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 7.6
+      }
+    ],
+    "observed": "换批差异明确展示，补办生效且可追溯"
+  },
+  {
+    "mode": "full",
+    "scenario": "cannot-arrange",
+    "expect": "blocked",
+    "manifest": "6f1280a97e2701e1d1b0129df3371572145a70aaf87b4cdb8c5fe3dd23cbf002",
+    "browseOnly": {
+      "calls": 4,
+      "rearrangeChunk": false,
+      "orderData": false
+    },
+    "openedAtMs": 108.3,
+    "learnedMs": 59.8,
+    "previewWaitedMs": 55.5,
+    "confirmWaitedMs": null,
+    "previewMarkMs": 13.4,
+    "rearrangeChunk": [
+      {
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 354
+      }
+    ],
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/catalog",
+        "status": 200,
+        "bytes": 669,
+        "waitedMs": 18.3
+      },
+      {
+        "method": "GET",
+        "path": "/api/product/corn",
+        "status": 200,
+        "bytes": 324,
+        "waitedMs": 14.3
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 8
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-blocked",
+        "status": 200,
+        "bytes": 602,
+        "waitedMs": 14.2
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 14.2
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-blocked",
+        "status": 200,
+        "bytes": 602,
+        "waitedMs": 19.5
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 388,
+        "waitedMs": 19.5
+      },
+      {
+        "method": "POST",
+        "path": "/api/rearrange/preview",
+        "status": 200,
+        "bytes": 354,
+        "waitedMs": 12.3
+      },
+      {
+        "method": "GET",
+        "path": "/api/order/hz-blocked",
+        "status": 200,
+        "bytes": 602,
+        "waitedMs": 9.6
+      },
+      {
+        "method": "GET",
+        "path": "/api/delivery",
+        "status": 200,
+        "bytes": 290,
+        "waitedMs": 9.6
+      }
+    ],
+    "observed": "候选暂不能补办，页面阻止确认，旧占用保持有效"
+  }
+]

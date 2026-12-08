@@ -6,6 +6,7 @@ const recoveryKey = 'harvest-receipt-v1';
 const issues = {
   MINIMUM:'未到起订数量',DAY_UNAVAILABLE:'所选日无法到货',
   BAND_UNAVAILABLE:'线路无法承运该温层',UNAVAILABLE:'符合发运日及保质期的库存不足',
+  ROUTE_SUSPENDED:'该发运时段线路已停运',
 };
 
 function shipment(item) {
@@ -13,6 +14,15 @@ function shipment(item) {
     item.band === 'chilled' ? '冷藏' : '常温',businessDay(item.dispatch),
     businessDay(item.arrival),item.units,money(item.charge),
   ];
+}
+
+const arrangementText = value => value === 'rearranged' ? '已补办（新安排）' : '仍用原单';
+const bandText = band => band === 'chilled' ? '冷藏' : '常温';
+
+function activeNotice(notices, consignment) {
+  return notices.find(notice => notice.destination === consignment.destination &&
+    notice.band === consignment.band &&
+    notice.dispatchDays.includes(consignment.dispatch)) ?? null;
 }
 
 function displayQuote(quote) {
@@ -34,15 +44,53 @@ function displayQuote(quote) {
   return container;
 }
 
-function displayReceipt(receipt) {
+function displayReceipt(receipt, notices, onRearrange) {
   const section = element('section','',{id:'receipt','data-number':receipt.number});
+  const liveNotices = notices ?? [];
   section.append(element('h3','已确认 · '+receipt.number),
     element('p',receipt.destination+' · '+businessDay(receipt.day)),
     element('p','确认编号 '+receipt.requestId,{id:'receipt-key'}),
     table(['展品','数量','确认批次'],receipt.lines.map(row => [
       row.name,row.quantity+' '+row.unit,row.lots.map(lot => lot.id+' × '+lot.quantity).join('，'),
     ])),
-    totals(receipt.subtotal,receipt.freight,receipt.total),
+    table(['温层','发货','到货','数量','运费','安排'],receipt.consignments.map(item => [
+      bandText(item.band), businessDay(item.dispatch), businessDay(item.arrival),
+      item.units, money(item.charge), arrangementText(item.arrangement),
+    ])));
+  const alertBox = element('div','',{id:'route-alerts'});
+  const tools = element('div','',{id:'rearrange-tools'});
+  for (const consignment of receipt.consignments) {
+    const notice = activeNotice(liveNotices, consignment);
+    if (notice) {
+      const line = element('p', bandText(consignment.band)+'包裹原发运时段停运：'+notice.reason,
+        {class:'suspension-alert', role:'alert', 'data-band': consignment.band,
+          'data-dispatch': consignment.dispatch});
+      alertBox.append(line);
+      if (consignment.arrangement !== 'rearranged') {
+        tools.append(action('补办'+bandText(consignment.band)+'包裹',
+          () => onRearrange(consignment.band),
+          {class:'primary rearrange-entry', 'data-band': consignment.band}));
+      } else {
+        alertBox.append(element('p','该包裹已补办，新安排生效中，不能重复补办。',
+          {class:'already-moved', 'data-band': consignment.band}));
+      }
+    }
+  }
+  section.append(alertBox, tools);
+  const history = receipt.rearrangements ?? [];
+  if (history.length) {
+    const trace = element('div','',{id:'rearrange-history'});
+    trace.append(element('h4','补办追溯（原安排 → 新安排）'),
+      table(['补办编号','温层','原发货/到货','新发货/到货','批次变化'],history.map(item => [
+        item.requestId, bandText(item.band),
+        businessDay(item.from.dispatch)+' / '+businessDay(item.from.arrival),
+        businessDay(item.to.dispatch)+' / '+businessDay(item.to.arrival),
+        item.sameBatch ? '沿用原批次' :
+          item.changes.map(change => change.lot+'：'+change.from+'→'+change.to).join('；'),
+      ])));
+    section.append(trace);
+  }
+  section.append(totals(receipt.subtotal,receipt.freight,receipt.total),
     element('a','下载供货确认清单',{
       href:'/api/packing/'+encodeURIComponent(receipt.requestId),id:'packing-download',download:'',
     }));
@@ -72,6 +120,10 @@ export function mount(host, cart) {
   let active = null;
   let disposed = false;
   let recoveryId = 0;
+  let destinations = [];
+  let notices = [];
+  let currentReceipt = null;
+  let rearrangeRelease = () => {};
 
   function controls() {
     if (disposed) return;
@@ -156,7 +208,7 @@ export function mount(host, cart) {
     try {
       const completed = await request('/api/orders',{data:pending,signal:controller.signal});
       if (disposed || token !== dirty) return;
-      result.replaceChildren(displayReceipt(completed));
+      showReceipt(completed);
       active = null;
       status.textContent = completed.repeated ? '已找回原确认单据' : '已取得库存承诺';
       performance.mark('purchase-result');
@@ -174,6 +226,36 @@ export function mount(host, cart) {
     }
   }
 
+  function showReceipt(receipt) {
+    currentReceipt = receipt;
+    rearrangeRelease();
+    rearrangeRelease = () => {};
+    result.replaceChildren(displayReceipt(receipt, notices, openRearrange));
+  }
+
+  async function openRearrange(band) {
+    if (!currentReceipt || disposed) return;
+    const receiptId = currentReceipt.requestId;
+    const workspace = element('div','',{id:'rearrange-workspace','data-band':band});
+    result.append(workspace);
+    performance.mark('rearrange-start');
+    try {
+      const feature = await import('./rearrange.js');
+      if (disposed || currentReceipt?.requestId !== receiptId) return;
+      rearrangeRelease();
+      rearrangeRelease = feature.mount(workspace, {
+        orderId: receiptId, band, destinations,
+      });
+      performance.mark('rearrange-ready');
+      workspace.addEventListener('rearranged', event => {
+        showReceipt(event.detail);
+        status.textContent = '补办已生效，供货清单已更新';
+      }, {once: true});
+    } catch (error) {
+      workspace.replaceChildren(element('p', error.message, {role: 'alert'}));
+    }
+  }
+
   async function lookup() {
     if (!restore.value) {
       status.textContent = '请填写确认编号';
@@ -182,15 +264,20 @@ export function mount(host, cart) {
     const token = ++recoveryId;
     const version = dirty;
     try {
-      const receipt = await request('/api/order/'+encodeURIComponent(restore.value.trim()),
-        {signal:controller.signal});
+      const [receipt, delivery] = await Promise.all([
+        request('/api/order/'+encodeURIComponent(restore.value.trim()),{signal:controller.signal}),
+        request('/api/delivery',{signal:controller.signal}),
+      ]);
       if (disposed || token !== recoveryId || version !== dirty) return;
-      result.replaceChildren(displayReceipt(receipt));
+      notices = delivery.notices ?? [];
+      destinations = delivery.destinations ?? [];
+      showReceipt(receipt);
       active = null;
       status.textContent = '已找回原确认单据';
       controls();
     } catch (error) {
-      if (!disposed && token === recoveryId && version === dirty) status.textContent = error.message;
+      if (!disposed && token === recoveryId && version !== dirty) return;
+      if (!disposed && token === recoveryId) status.textContent = error.message;
     }
   }
 
@@ -201,7 +288,9 @@ export function mount(host, cart) {
     labelled('配送地',destination),labelled('到货日',day),quote,place,status,result,
     element('h3','查询已确认单据'),labelled('确认编号',restore),recover);
   render();
-  request('/api/delivery',{signal:controller.signal}).then(({destinations}) => {
+  request('/api/delivery',{signal:controller.signal}).then(delivery => {
+    destinations = delivery.destinations ?? [];
+    notices = delivery.notices ?? [];
     for (const item of destinations) destination.append(element('option',item.label,{value:item.id}));
     loaded = true;
     if (status.textContent === '正在准备配送选项') {
@@ -215,5 +304,6 @@ export function mount(host, cart) {
     disposed = true;
     controller.abort();
     unsubscribe();
+    rearrangeRelease();
   };
 }

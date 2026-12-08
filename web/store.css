@@ -65,6 +65,22 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--edge); o
 td input { width: 76px; }
 .totals { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
 dd { text-align: right; }
+.suspension-alert {
+  border-left: 4px solid #a4471f;
+  background: #f8e7dc;
+  padding: 8px 10px;
+  border-radius: 4px;
+  margin: 6px 0;
+}
+.already-moved { color: #6a5a18; font-size: .9rem; }
+#rearrange-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+#rearrange-workspace {
+  border: 1px dashed #717d29;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+}
+#rearrange-history h4 { margin: 10px 0 4px; }
 @media (max-width:520px) {
   main { padding: 13px; }
   .hero { padding: 16px; gap: 12px; }

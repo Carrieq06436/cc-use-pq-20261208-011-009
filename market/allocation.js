@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {cleanPickup} from './contract.js';
-import {endpoint, evaluateDelivery, summarizeDelivery} from './delivery.js';
+import {decorateConsignment, endpoint, evaluateDelivery, summarizeDelivery} from './delivery.js';
 
 export function fingerprint(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -37,13 +37,13 @@ function allocateLots(available,wanted) {
   return picked;
 }
 
-function quoteLine(catalog, inventory, pickup, request) {
+function quoteLine(catalog, inventory, pickup, request, board) {
   const product = catalog.get(request.sku);
   const {sku,name,band,unit,price,min,life} = product;
   const row = {sku,name,band,unit,price,min,life,quantity:request.quantity};
   if (request.quantity < min) return {...row,issue:'MINIMUM'};
-  const slot = evaluateDelivery(pickup.destination,pickup.day,band);
-  if (slot.reason) return {...row,issue:slot.reason};
+  const slot = evaluateDelivery(pickup.destination,pickup.day,band,board);
+  if (slot.reason) return {...row,issue:slot.reason,...(slot.notice ? {notice:slot.notice} : {})};
   const {available,excluded} = eligible(catalog.lots(sku),slot,life,inventory);
   const amount = available.reduce((sum,lot) => sum + lot.quantity,0);
   if (amount < request.quantity) {
@@ -53,13 +53,14 @@ function quoteLine(catalog, inventory, pickup, request) {
     lots:allocateLots(available,request.quantity),value:price * request.quantity};
 }
 
-export function pricePickup(catalog, inventory, input) {
+export function pricePickup(catalog, inventory, input, board = null) {
   const pickup = cleanPickup(input);
   const site = endpoint(pickup.destination);
-  const lines = pickup.lines.map(row => quoteLine(catalog,inventory,pickup,row));
+  const lines = pickup.lines.map(row => quoteLine(catalog,inventory,pickup,row,board));
   const ready = lines.every(row => !row.issue);
   const viable = lines.filter(row => !row.issue);
-  const consignments = summarizeDelivery(pickup.destination,viable);
+  const consignments = summarizeDelivery(pickup.destination,viable)
+    .map(group => decorateConsignment(group,site));
   const subtotal = viable.reduce((sum,row) => sum+row.value,0);
   const freight = consignments.reduce((sum,item) => sum+item.charge,0);
   const quote = {

@@ -7,6 +7,7 @@ import {demand, identity, MarketError} from './contract.js';
 import {options} from './delivery.js';
 import {openLedger} from './ledger.js';
 import {dispatchSheet} from './manifest.js';
+import {createNoticeBoard} from './notices.js';
 import {shell} from '../web/shell.js';
 
 function send(response,status,type,body,headers={}) {
@@ -68,10 +69,10 @@ function sendAsset(request,response,asset) {
   });
 }
 
-export async function startMarket(directory,{port=0, extra=0, archive, persist} = {}) {
+export async function startMarket(directory,{port=0, extra=0, archive, persist, board = createNoticeBoard()} = {}) {
   const manifest = JSON.parse(await readFile(join(directory,'manifest.json'),'utf8'));
   const catalog = catalogueWithExtra(extra);
-  const ledger = await openLedger(catalog,{file:archive,persist});
+  const ledger = await openLedger(catalog,{file:archive,persist,board});
   const staticFiles = await assets(directory,manifest);
   const requests = [];
   const sockets = new Set();
@@ -93,7 +94,7 @@ export async function startMarket(directory,{port=0, extra=0, archive, persist} 
     } else if (url.pathname.startsWith('/api/product/')) {
       json(response,200,ledger.inspect(identity(url.pathname.slice(13),'商品编号')));
     } else if (url.pathname === '/api/delivery') {
-      json(response,200,{destinations:options()});
+      json(response,200,{destinations:options(),notices:board.list()});
     } else if (url.pathname.startsWith('/api/order/')) {
       json(response,200,ledger.lookup(identity(url.pathname.slice(11),'确认编号')));
     } else if (url.pathname.startsWith('/api/packing/')) {
@@ -123,6 +124,15 @@ export async function startMarket(directory,{port=0, extra=0, archive, persist} 
       } else if (request.method === 'POST' && url.pathname === '/api/orders') {
         const receipt = await ledger.confirm(await body(request));
         json(response,receipt.repeated ? 200 : 201,receipt);
+      } else if (request.method === 'POST' && url.pathname === '/api/rearrange/preview') {
+        json(response,200,await ledger.preview(await body(request)));
+      } else if (request.method === 'POST' && url.pathname === '/api/rearrange') {
+        const receipt = await ledger.rearrange(await body(request));
+        json(response,receipt.repeated ? 200 : 201,receipt);
+      } else if (request.method === 'POST' && url.pathname === '/api/admin/notices') {
+        json(response,200,board.add(await body(request)));
+      } else if (request.method === 'DELETE' && url.pathname === '/api/admin/notices') {
+        json(response,200,board.clear());
       } else throw new MarketError(405,'METHOD','此操作不受支持');
     } catch (error) {
       const known = error instanceof MarketError;
@@ -142,7 +152,7 @@ export async function startMarket(directory,{port=0, extra=0, archive, persist} 
     server.listen(port,'127.0.0.1',done);
   });
   return {
-    url:'http://127.0.0.1:'+server.address().port,manifest,ledger,requests,
+    url:'http://127.0.0.1:'+server.address().port,manifest,ledger,board,requests,
     async close() {
       const closed = new Promise(done => server.close(done));
       for (const socket of sockets) socket.destroy();

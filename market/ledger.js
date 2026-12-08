@@ -3,6 +3,8 @@ import {randomUUID} from 'node:crypto';
 import {dirname, resolve} from 'node:path';
 import {cleanPurchase,demand} from './contract.js';
 import {fingerprint,pricePickup} from './allocation.js';
+import {applyPlanToReceipt, cleanRearrangement, locateParcel,
+  planRearrangement, rearrangementFingerprint} from './rearrange.js';
 
 async function saveAtomic(filename, value) {
   const temporary = filename+'.'+randomUUID();
@@ -29,11 +31,42 @@ function units(row, inventory, catalog) {
   }
 }
 
+function receiptFor(number, request, quote) {
+  const movedBands = new Set();
+  const consignments = quote.consignments.map(consignment => ({
+    ...consignment, arrangement:'original',
+  }));
+  return {
+    number, requestId:request.requestId, destination:quote.destination, day:request.pickup.day,
+    proof:quote.proof, lines:quote.lines.map(({available,...row}) => row),
+    freight:quote.freight, consignments, subtotal:quote.subtotal, total:quote.total,
+    rearrangements:[],
+  };
+}
+
 function replay(catalog, records) {
-  const inventory = catalog.inventory();
+  let inventory = catalog.inventory();
   const orders = new Map();
+  const rearrangements = new Map();
   let counter = 0;
   for (const record of records) {
+    if (record.type === 'rearrangement') {
+      const request = cleanRearrangement(record.request);
+      const holder = orders.get(request.orderId);
+      demand(holder && !rearrangements.has(request.requestId),
+        500,'ARCHIVE_INTEGRITY','补办存档缺少原确认单或编号重复');
+      const plan = planRearrangement(catalog,inventory,holder.receipt,request,
+        {enforceNotice:false});
+      demand(plan.feasible,500,'ARCHIVE_INTEGRITY','补办存档不能按相同业务规则重放');
+      const sequence = holder.receipt.rearrangements.length + 1;
+      const receipt = applyPlanToReceipt(holder.receipt,request,plan,sequence);
+      demand(rearrangementFingerprint(receipt) === rearrangementFingerprint(record.receipt),
+        500,'ARCHIVE_INTEGRITY','补办回执不能按相同业务规则重放');
+      inventory = plan.nextInventory;
+      holder.receipt = receipt;
+      rearrangements.set(request.requestId,record);
+      continue;
+    }
     const request = cleanPurchase(record.request);
     const quote = pricePickup(catalog,inventory,request.pickup);
     demand(record.receipt.number === 'order-'+(++counter) && !orders.has(request.requestId) &&
@@ -43,18 +76,10 @@ function replay(catalog, records) {
     for (const row of quote.lines) units(row,inventory,catalog);
     orders.set(request.requestId,record);
   }
-  return {inventory,orders};
+  return {inventory,orders,rearrangements};
 }
 
-function receiptFor(number, request, quote) {
-  return {
-    number, requestId:request.requestId, destination:quote.destination, day:request.pickup.day,
-    proof:quote.proof, lines:quote.lines.map(({available,...row}) => row),
-    freight:quote.freight, consignments:quote.consignments, subtotal:quote.subtotal, total:quote.total,
-  };
-}
-
-export async function openLedger(catalog,{file, persist} = {}) {
+export async function openLedger(catalog,{file, persist, board} = {}) {
   const filename = file ? resolve(file) : null;
   const foundation = fingerprint(catalog.definition());
   let entries = [];
@@ -70,7 +95,7 @@ export async function openLedger(catalog,{file, persist} = {}) {
       if (error.code !== 'ENOENT') throw error;
     }
   }
-  let {inventory,orders} = replay(catalog,entries);
+  let {inventory,orders,rearrangements} = replay(catalog,entries);
   let queue = Promise.resolve();
 
   function lookup(id) {
@@ -89,10 +114,10 @@ export async function openLedger(catalog,{file, persist} = {}) {
         return {...structuredClone(claimed.receipt),repeated:true};
       }
       demand(entries.length < 1000,507,'FULL_LEDGER','承诺存档容量已满');
-      const quote = pricePickup(catalog,inventory,request.pickup);
+      const quote = pricePickup(catalog,inventory,request.pickup,board);
       demand(quote.ready && request.proof === quote.proof,
         409,'QUOTE_CHANGED','库存或批次已经变化，请检查新的报价',quote);
-      const number = 'order-'+(entries.length+1);
+      const number = 'order-'+(orders.size+1);
       const receipt = receiptFor(number,request,quote);
       const record = {request,receipt};
       const next = [...entries,record];
@@ -114,10 +139,69 @@ export async function openLedger(catalog,{file, persist} = {}) {
     return result;
   }
 
+  function previewRearrangement(input, {enforceNotice = true} = {}) {
+    const request = cleanRearrangement(input);
+    const holder = orders.get(request.orderId);
+    demand(holder,404,'ORDER_MISSING','没有查到这笔订货承诺');
+    const receipt = holder.receipt;
+    const {consignment} = locateParcel(receipt,request.band);
+    const notice = board?.activeFor(consignment.destination,
+      request.band, consignment.dispatch) ?? null;
+    demand(notice,409,'PARCEL_NOT_AFFECTED','该包裹的原线路没有停运，无需补办');
+    return {
+      ...planRearrangement(catalog,inventory,receipt,request,{board,enforceNotice}),
+      orderNumber:receipt.number, suspended:true, notice,
+    };
+  }
+
+  function rearrange(input) {
+    const request = cleanRearrangement(input);
+    const result = queue.then(async () => {
+      const duplicate = rearrangements.get(request.requestId);
+      if (duplicate) {
+        demand(rearrangementFingerprint(duplicate.request) === rearrangementFingerprint(request),
+          409,'REQUEST_REUSED','补办编号已用于另一份补办');
+        return {...structuredClone(duplicate.receipt),repeated:true,
+          rearrangeId:duplicate.request.requestId};
+      }
+      const holder = orders.get(request.orderId);
+      demand(holder,404,'ORDER_MISSING','没有查到这笔订货承诺');
+      const {consignment} = locateParcel(holder.receipt,request.band);
+      const notice = board?.activeFor(consignment.destination,request.band,consignment.dispatch) ?? null;
+      demand(notice,409,'PARCEL_NOT_AFFECTED','该包裹的原线路没有停运，无需补办');
+      const plan = planRearrangement(catalog,inventory,holder.receipt,request,{board});
+      demand(plan.feasible,409,plan.reason,'候选线路暂不能补办，原安排保持有效',
+        {feasible:false,reason:plan.reason,...(plan.changes ? {changes:plan.changes} : {}),
+          ...(plan.excluded ? {excluded:plan.excluded,available:plan.available} : {}),
+          ...(plan.notice ? {notice:plan.notice} : {})});
+      const sequence = holder.receipt.rearrangements.length + 1;
+      const receipt = applyPlanToReceipt(holder.receipt,request,plan,sequence);
+      const record = {type:'rearrangement',request,receipt};
+      const next = [...entries,record];
+      try {
+        const document = {schema:1,foundation,entries:next,digest:fingerprint(next)};
+        if (persist) await persist(document);
+        else if (filename) await saveAtomic(filename,document);
+      } catch (error) {
+        throw new Error('承诺存档写入失败', {cause:error});
+      }
+      inventory = plan.nextInventory;
+      entries = next;
+      holder.receipt = receipt;
+      rearrangements.set(request.requestId,record);
+      return {...structuredClone(receipt),repeated:false,rearrangeId:request.requestId};
+    });
+    queue = result.then(() => {},() => {});
+    return result;
+  }
+
   return {
-    confirm,lookup,
+    confirm,lookup,rearrange,
+    async preview(input) {
+      return previewRearrangement(input);
+    },
     price(input) {
-      return pricePickup(catalog,inventory,input);
+      return pricePickup(catalog,inventory,input,board);
     },
     inspect(sku) {
       const {name,unit,description,life,min,sku:key,band} = catalog.get(sku);

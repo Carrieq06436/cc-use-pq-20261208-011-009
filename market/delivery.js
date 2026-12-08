@@ -18,7 +18,7 @@ export function options() {
   }));
 }
 
-export function evaluateDelivery(destination, day, band) {
+export function evaluateDelivery(destination, day, band, board = null) {
   const site = endpoint(destination);
   const dispatch = day - site.days;
   if (dispatch < 0 || site.skip.includes(day)) {
@@ -27,7 +27,15 @@ export function evaluateDelivery(destination, day, band) {
   if (!site.bands.includes(band)) {
     return {reason:'BAND_UNAVAILABLE',day,dispatch};
   }
+  const notice = board?.activeFor(destination, band, dispatch) ?? null;
+  if (notice) {
+    return {reason:'ROUTE_SUSPENDED',day,dispatch,notice};
+  }
   return {destination,day,dispatch,band,label:site.label};
+}
+
+export function decorateConsignment(consignment, site) {
+  return {...consignment, destination:site.id, site:site.label};
 }
 
 export function summarizeDelivery(destination, allocations) {
